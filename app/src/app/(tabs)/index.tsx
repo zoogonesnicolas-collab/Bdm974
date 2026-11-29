@@ -102,7 +102,7 @@ export default function WindScreen() {
             </View>
           </View>
           {fc?.correction != null && Math.abs(fc.correction - 1) > 0.05 ? (
-            <Txt style={{ color: C.sub, fontSize: 13, marginTop: 10 }}>Le modèle {fc.correction > 1 ? 'sous-estime' : 'surestime'} le vent ici en ce moment : prévision corrigée de {Math.round((fc.correction - 1) * 100)} %, correction qui s'estompe sur 6 h.</Txt>
+            <Txt style={{ color: C.sub, fontSize: 13, marginTop: 10 }}>À la station, le modèle annonçait environ {st.ratio && st.last.ff != null ? Math.round(st.last.ff / st.ratio) : '—'} km/h pour {st.last.ff} mesurés : il {fc.correction > 1 ? 'sous-estime' : 'surestime'} en ce moment. La prévision de {spot.name} est donc corrigée de {fc.correction > 1 ? '+' : ''}{Math.round((fc.correction - 1) * 100)} % (correction qui s'estompe sur 6 h). La mesure vaut pour la station, pas pour le spot.</Txt>
           ) : null}
         </Card>
       ) : null}
