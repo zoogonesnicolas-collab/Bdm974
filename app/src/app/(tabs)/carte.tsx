@@ -22,7 +22,7 @@ const SAT: StyleSpecification = {
   layers: [{ id: 'sat', type: 'raster', source: 'sat' }],
 };
 // Palette des isobathes : du turquoise (petits fonds) au bleu nuit (profond)
-const DEPTH_COLOR = ['step', ['get', 'depth'], '#9FF7E6', 2, '#5EE3D0', 3, '#2EC4C9', 5, '#1BA7D9', 10, '#2A7FD4', 20, '#3D5BC9', 50, '#4B3FA8'] as const;
+const DEPTH_COLOR = ['step', ['get', 'depth'], '#9FF7E6', 10, '#5EE3D0', 15, '#2EC4C9', 20, '#1BA7D9', 30, '#2A7FD4', 40, '#3D5BC9', 50, '#4B3FA8'] as const;
 
 function ring(lat: number, lon: number, r: number) {
   return { type: 'Feature' as const, properties: { r }, geometry: { type: 'LineString' as const, coordinates: Array.from({ length: 65 }, (_, i) => { const p = offset(lat, lon, (i * 360) / 64, r); return [p.lon, p.lat]; }) } };
@@ -96,7 +96,7 @@ export default function MapScreen() {
       <View style={[st.legend, { bottom: ins.bottom + 92 }]}>
         {info ? <Txt style={{ fontFamily: F.semi }}>{info}</Txt> : isConfigured(CONFIG.isobathsUrl) ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {[['1', '#9FF7E6'], ['2', '#5EE3D0'], ['3', '#2EC4C9'], ['5', '#1BA7D9'], ['10', '#2A7FD4'], ['20', '#3D5BC9'], ['50', '#4B3FA8']].map(([d, c]) => (
+            {[['5', '#9FF7E6'], ['10', '#5EE3D0'], ['15', '#2EC4C9'], ['20', '#1BA7D9'], ['30', '#2A7FD4'], ['40', '#3D5BC9'], ['50', '#4B3FA8']].map(([d, c]) => (
               <View key={d} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><View style={{ width: 14, height: 3, borderRadius: 2, backgroundColor: c }} /><Txt style={{ fontSize: 12 }}>{d}</Txt></View>
             ))}
             <Txt style={{ fontSize: 12, color: C.sub }}>m · Shom</Txt>

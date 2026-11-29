@@ -5,7 +5,7 @@ name: isobathes
 on:
   workflow_dispatch: {}
   push:
-    paths: [".github/workflows/bathy.yml", "bathy/build_isobaths.py"]
+    paths: [".github/workflows/bathy.yml"]
 permissions:
   contents: write
 env:

@@ -10,7 +10,7 @@ const BLOCKS: [string, string][] = [
   ['Vent de mer, de terre, de travers', 'Chaque spot connaît la direction du large. Le cadran teinte en bleu le côté mer : on voit immédiatement si le vent pousse la ligne vers le bord (vent de mer), la porte (vent de terre) ou la fait dériver (travers).'],
   ['Pourquoi pas d\'« indice de pêche »', 'Les indices solunaires, présents dans la plupart des applis, n\'ont pas montré de lien avec les prises lorsqu\'ils ont été testés scientifiquement. L\'appli affiche donc des critères vérifiables (vent, lumière, eau) et un verdict par heure, avec ses raisons.'],
   ['Ce qui marche, mesuré', 'L\'onglet Sorties calcule vos prises par heure selon le vent, l\'orientation, le moment et la mer, bredouilles comprises. Avec les membres, les tendances collectives remplaceront peu à peu les règles par des résultats réels de la côte réunionnaise.'],
-  ['Bathymétrie', 'Isobathes calculées à partir de Litto3D® Réunion (Shom/IGN, 1 m, jusqu\'à 10 m de fond) complété par le MNT HOMONIM (Shom, ~100 m) au-delà. Ne pas utiliser pour la navigation.'],
+  ['Bathymétrie', 'Isobathes tous les 5 m. 5 et 10 m : Litto3D® Réunion (Shom/IGN, maille 1 m). De 15 à 50 m : MNT HOMONIM (Shom, maille ~100 m, donc nettement moins précis près du bord). Ne pas utiliser pour la navigation.'],
   ['Limites', 'Le vent réel varie avec les ravines et les caps à une échelle plus fine que 2,5 km. L\'état de mer vient d\'un modèle au large (MFWAM 8 km) et ne reproduit pas le déferlement au bord : il sert d\'alerte de sécurité.'],
 ];
 

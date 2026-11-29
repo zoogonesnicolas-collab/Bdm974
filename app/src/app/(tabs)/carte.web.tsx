@@ -22,7 +22,7 @@ const SAT: StyleSpecification = {
   sources: { sat: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Imagerie © Esri, Maxar' } },
   layers: [{ id: 'sat', type: 'raster', source: 'sat' }],
 };
-const DEPTH_COLOR: any = ['step', ['get', 'depth'], '#9FF7E6', 2, '#5EE3D0', 3, '#2EC4C9', 5, '#1BA7D9', 10, '#2A7FD4', 20, '#3D5BC9', 50, '#4B3FA8'];
+const DEPTH_COLOR: any = ['step', ['get', 'depth'], '#9FF7E6', 10, '#5EE3D0', 15, '#2EC4C9', 20, '#1BA7D9', 30, '#2A7FD4', 40, '#3D5BC9', 50, '#4B3FA8'];
 
 function ringsFor(s: Spot) {
   return { type: 'FeatureCollection' as const, features: [100, 200, 300].map(r => ({ type: 'Feature' as const, properties: { r }, geometry: { type: 'LineString' as const, coordinates: Array.from({ length: 65 }, (_, i) => { const p = offset(s.lat, s.lon, (i * 360) / 64, r); return [p.lon, p.lat]; }) } })) };
@@ -87,7 +87,7 @@ export default function MapWeb() {
     const src = m.getSource('rings') as GeoJSONSource | undefined; src?.setData(ringsFor(spot));
   }, [spot.key]);
 
-  useEffect(() => { if (isoData) setProf(profileAlong(isoData, spot)); }, [isoData, spot.key]);
+  useEffect(() => { if (isoData) setProf(profileAlong(isoData, spot, 600)); }, [isoData, spot.key]);
 
   // Étiquettes de vent sur chaque spot
   useEffect(() => {

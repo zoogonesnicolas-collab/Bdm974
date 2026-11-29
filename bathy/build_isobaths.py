@@ -29,8 +29,8 @@ import matplotlib.pyplot as plt
 from pyproj import Transformer
 from shapely.geometry import LineString, mapping
 
-SHALLOW = [1, 2, 3, 5, 10]
-DEEP = [15, 20, 30, 50, 100]
+SHALLOW = [5, 10]
+DEEP = [15, 20, 25, 30, 35, 40, 45, 50]
 
 
 def read_asc(path: str):

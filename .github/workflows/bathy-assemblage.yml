@@ -5,7 +5,7 @@ on:
     inputs:
       run_id: { description: "Identifiant du run « isobathes » à reprendre", required: true }
   push:
-    paths: [".github/workflows/bathy-assemblage.yml"]
+    paths: [".github/workflows/bathy-assemblage.yml", "bathy/build_isobaths.py"]
 permissions:
   contents: write
   actions: read
@@ -47,7 +47,10 @@ jobs:
           import json, glob, os
           feats = []
           for f in sorted(glob.glob('parts/*.geojson')):
-              feats += json.load(open(f))['features']
+              for ft in json.load(open(f))['features']:
+                  d = ft['properties']['depth']
+                  if d % 5 == 0 and d <= 50:   # isobathes tous les 5 m
+                      feats.append(ft)
           fc = {"type": "FeatureCollection", "attribution": "© Shom — Litto3D® Réunion 2016 (Shom/IGN) et MNT HOMONIM. Ne pas utiliser pour la navigation.", "features": feats}
           json.dump(fc, open('bathy/isobathes.geojson', 'w'), separators=(',', ':'))
           print(len(feats), 'lignes', round(os.path.getsize('bathy/isobathes.geojson') / 1e6, 1), 'Mo')
