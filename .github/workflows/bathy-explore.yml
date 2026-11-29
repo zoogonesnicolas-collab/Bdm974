@@ -6,6 +6,9 @@ jobs:
     steps:
       - run: |
           B=https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup
-          for g in LITTO3D_REUNION_2016_PACK_DL/prepackage/0360_7650 MNT_REU100m_HOMONIM_4326_PACK MNT_REU100m_HOMONIM_PACK_DL; do
-            for s in "" "/file" "?request=GetCapabilities"; do
-              u="$B/$g$s"; echo "== $u"; curl -sS -L -m 90 -D h.txt "$u" -o b.bin || true; grep -i -E "^HTTP|content-type|content-disposition|content-length" h.txt; head -c 1200 b.bin | strings | head -c 1200; echo; done; done
+          curl -sS "$B/MNT_REU100m_HOMONIM_PACK_DL/prepackage/MNT_FACADE_REUNION_HOMONIM_NM"; echo
+          for u in "$B/LITTO3D_REUNION_2016_PACK_DL/prepackage/0360_7650/file/0360_7650.7z" "$B/LITTO3D_REUNION_2016_PACK_DL/prepackage/0360_7650/0360_7650.7z" "$B/LITTO3D_REUNION_2016_PACK_DL/prepackage/0360_7650/download/0360_7650.7z"; do
+            echo "== $u"; curl -sS -L -m 60 -r 0-99 -D h.txt "$u" -o b.bin || true; grep -i -E "^HTTP|content-type|content-length|content-range" h.txt; xxd b.bin | head -2; done
+          f=$(curl -sS "$B/MNT_REU100m_HOMONIM_PACK_DL/prepackage/MNT_FACADE_REUNION_HOMONIM_NM" | python3 -c "import sys,json;print(json.load(sys.stdin)['downloadFiles'][0]['fileName'])")
+          curl -sS -L -m 300 "$B/MNT_REU100m_HOMONIM_PACK_DL/prepackage/MNT_FACADE_REUNION_HOMONIM_NM/file/$f" -o h.pkg && ls -la h.pkg && file h.pkg && (7z l h.pkg | tail -15 || unzip -l h.pkg | tail -15)
+          curl -sS -L -m 900 "$B/LITTO3D_REUNION_2016_PACK_DL/prepackage/0360_7650/file/0360_7650.7z" -o l.7z && ls -la l.7z && 7z l l.7z | head -60
