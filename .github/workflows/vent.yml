@@ -27,7 +27,7 @@ jobs:
         continue-on-error: true
         env:
           MF_API_KEY: ${{ secrets.MF_API_KEY }}
-          PAGES_URL: ${{ vars.PAGES_URL || 'https://zoogonesnicolas-collab.github.io/bdm974/forecast.json' }}
+          PAGES_URL: ${{ vars.PAGES_URL || 'https://zoogonesnicolas-collab.github.io/Bdm974/forecast.json' }}
         run: python pipeline/build_wind.py
       - name: Application web + isobathes
         run: |

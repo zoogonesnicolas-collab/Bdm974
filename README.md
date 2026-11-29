@@ -2,7 +2,7 @@
 
 Application de pêche du bord (surfcasting, petite traîne) à La Réunion — vent au bord de l'eau, spots GPS, sorties et prises, communauté.
 
-**Ouvrir l'appli : https://zoogonesnicolas-collab.github.io/bdm974/** (sur téléphone : menu Partager › « Sur l'écran d'accueil »).
+**Ouvrir l'appli : https://zoogonesnicolas-collab.github.io/Bdm974/** (sur téléphone : menu Partager › « Sur l'écran d'accueil »).
 
 | Dossier | Contenu |
 |---|---|

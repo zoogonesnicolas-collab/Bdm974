@@ -53,11 +53,11 @@
     ],
     "experiments": {
       "typedRoutes": false,
-      "baseUrl": "/bdm974"
+      "baseUrl": "/Bdm974"
     },
     "extra": {
-      "forecastUrl": "https://zoogonesnicolas-collab.github.io/bdm974/forecast.json",
-      "isobathsUrl": "https://zoogonesnicolas-collab.github.io/bdm974/isobathes.geojson",
+      "forecastUrl": "https://zoogonesnicolas-collab.github.io/Bdm974/forecast.json",
+      "isobathsUrl": "https://zoogonesnicolas-collab.github.io/Bdm974/isobathes.geojson",
       "supabaseUrl": "",
       "supabaseAnonKey": ""
     },
