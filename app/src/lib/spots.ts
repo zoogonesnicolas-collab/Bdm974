@@ -20,7 +20,7 @@ export interface Spot {
    rnmr : dans / en bordure de la Réserve naturelle marine (vérifier le zonage).
    forbidden : pêche interdite. */
 export const PRESET_SPOTS: Spot[] = [
-  { key: 'butor', name: 'Le Butor', town: 'Saint-Denis', lat: -20.8725, lon: 55.443, sea: 0, type: 'galets' },
+  { key: 'butor', name: 'Le Butor', town: 'Saint-Denis', lat: -20.8744, lon: 55.443, sea: 0, type: 'galets' },
   { key: 'pluies', name: 'Embouchure Rivière des Pluies', town: 'Sainte-Marie', lat: -20.889, lon: 55.5135, sea: 20, type: 'embouchure' },
   { key: 'bocage', name: 'Le Bocage', town: 'Sainte-Suzanne', lat: -20.903, lon: 55.615, sea: 30, type: 'galets' },
   { key: 'boisrouge', name: 'Bois-Rouge', town: 'Saint-André', lat: -20.9105, lon: 55.648, sea: 45, type: 'sable' },
