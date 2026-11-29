@@ -255,7 +255,7 @@ def stations(key: str | None, wind: dict | None):
                 obs_mean = sum(s[1] for s in recent) / len(recent)
                 k = int(np.argmin([abs(t - last[0]) for t in wind["times"]]))
                 model = wind["ws"][cell][k]
-                if model is not None and model >= 4 and abs(wind["times"][k] - last[0]) <= 5400:
+                if model is not None and model >= 4 and obs_mean >= 2 and abs(wind["times"][k] - last[0]) <= 5400:
                     ratio = round(obs_mean / model, 3)
         out.append({"id": sid, "name": str(name).title(), "lat": la, "lon": lo, "alt": alt,
                     "last": {"t": last[0], "ff": round(last[1]), "fx": None if last[2] is None else round(last[2]), "dd": last[3]},
@@ -278,7 +278,7 @@ def ratio_for(wind, la, lo, series):
     obs_mean = sum(x[1] for x in recent) / len(recent)
     k = int(np.argmin([abs(t - last[0]) for t in wind["times"]]))
     model = wind["ws"][i * g["nlon"] + j][k]
-    if model is None or model < 4 or abs(wind["times"][k] - last[0]) > 5400:
+    if model is None or model < 4 or obs_mean < 2 or abs(wind["times"][k] - last[0]) > 5400:
         return None
     return round(obs_mean / model, 3)
 
