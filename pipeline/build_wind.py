@@ -193,9 +193,17 @@ def stations(key: str | None, wind: dict | None):
         log("Pas de clé MF_API_KEY : mesures des stations ignorées")
         return []
     h = {"apikey": key, "accept": "*/*"}
-    r = S.get(OBS + "/liste-stations", headers=h, timeout=60)
-    r.raise_for_status()
-    text = r.content.decode("utf-8", "replace")
+    text = None
+    for url in (OBS + "/liste-stations", OBS.replace("/v1", "") + "/liste-stations"):
+        r = S.get(url, headers=h, timeout=60)
+        log(f"liste-stations {url} -> HTTP {r.status_code}")
+        if r.status_code == 200:
+            text = r.content.decode("utf-8", "replace")
+            break
+        log("  réponse :", r.text[:300].replace("\n", " "))
+    if text is None:
+        log("Clé refusée ou API non souscrite : vérifier la souscription « Données Publiques Observation »")
+        return []
     sep = ";" if text.count(";") > text.count(",") else ","
     rows = list(csv.DictReader(io.StringIO(text), delimiter=sep))
     out = []
@@ -214,6 +222,7 @@ def stations(key: str | None, wind: dict | None):
         try:
             rr = S.get(OBS + "/station/infrahoraire-6m", params={"id_station": sid, "format": "json"}, headers=h, timeout=30)
             if rr.status_code != 200:
+                log(f"  station {sid} : HTTP {rr.status_code} {rr.text[:120]}")
                 continue
             obs = rr.json()
         except (requests.RequestException, ValueError):
@@ -273,7 +282,11 @@ def main():
     else:
         run = previous["run"]
         wind = {k: previous[k] for k in ("times", "grid", "ws", "wg", "wd", "rr", "vars") if k in previous}
-    st = stations(os.environ.get("MF_API_KEY"), wind)
+    try:
+        st = stations(os.environ.get("MF_API_KEY"), wind)
+    except Exception as e:  # les mesures ne doivent jamais bloquer la prévision
+        log(f"Stations indisponibles : {e}")
+        st = []
     data = {"version": 1, "model": "Météo-France AROME Outre-mer INDIEN 0,025°", "run": run,
             "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"), **wind, "stations": st,
             "licence": "Données Météo-France — Licence Ouverte Etalab 2.0"}
