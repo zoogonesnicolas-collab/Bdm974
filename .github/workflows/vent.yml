@@ -1,0 +1,48 @@
+# Rafraîchit le vent littoral toutes les heures et publie public/forecast.json sur GitHub Pages.
+name: vent-littoral
+on:
+  schedule:
+    - cron: "25 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+      - run: pip install -r pipeline/requirements.txt
+      - name: Calcul du vent AROME + stations
+        continue-on-error: true
+        env:
+          MF_API_KEY: ${{ secrets.MF_API_KEY }}
+          PAGES_URL: ${{ vars.PAGES_URL || 'https://zoogonesnicolas-collab.github.io/bdm974/forecast.json' }}
+        run: python pipeline/build_wind.py
+      - name: Application web + isobathes
+        run: |
+          mkdir -p public
+          cp -r web/. public/
+          if [ -f bathy/isobathes.geojson ]; then cp bathy/isobathes.geojson public/; fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

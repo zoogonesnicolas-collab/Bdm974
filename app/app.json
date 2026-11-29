@@ -1,0 +1,74 @@
+{
+  "expo": {
+    "name": "Bord de mer 974",
+    "slug": "bord-de-mer-974",
+    "scheme": "bdm974",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#06131F",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "re.sirh.bdm974",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "re.sirh.bdm974",
+      "adaptiveIcon": {
+        "backgroundColor": "#06131F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#06131F",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Votre position sert à enregistrer vos coins de pêche et à centrer la carte."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pour joindre des photos et vidéos de vos prises.",
+          "cameraPermission": "Pour photographier vos prises."
+        }
+      ],
+      "@maplibre/maplibre-react-native",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": false,
+      "baseUrl": "/bdm974"
+    },
+    "extra": {
+      "forecastUrl": "https://zoogonesnicolas-collab.github.io/bdm974/forecast.json",
+      "isobathsUrl": "https://zoogonesnicolas-collab.github.io/bdm974/isobathes.geojson",
+      "supabaseUrl": "",
+      "supabaseAnonKey": ""
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "name": "Bord de mer 974",
+      "shortName": "Bord de mer",
+      "themeColor": "#06131F",
+      "backgroundColor": "#06131F"
+    }
+  }
+}
