@@ -1,0 +1,14 @@
+name: bathy-explorer
+on: { workflow_dispatch: {}, push: { paths: [".github/workflows/bathy-explore.yml"] } }
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          B=https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup
+          curl -sS "$B?request=GetCapabilities" -o caps.xml; wc -c caps.xml
+          grep -o -i '[^<>"]*\(LITTO3D_REUNION\|REU100m\|HOMONIM\)[^<>"]*' caps.xml | sort -u | head -40
+          for g in LITTO3D_REUNION_2016_PACK_DL; do
+            for u in "$B/$g" "$B/$g/prepackage" "$B/$g/prepackage?request=GetCapabilities" "$B/$g?request=GetCapabilities"; do
+              echo "== $u"; curl -sS -L -m 60 "$u" | head -c 2500; echo; done; done
+          grep -o -i 'https\?://[^<>" ]*REU[^<>" ]*' caps.xml | sort -u | head -20
