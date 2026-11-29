@@ -1,12 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, R } from '@/lib/theme';
 import Icon, { type IconName } from './Icon';
 
-export function Screen({ children, scroll = true, title, subtitle, right }: { children: ReactNode; scroll?: boolean; title?: string; subtitle?: string; right?: ReactNode }) {
+export function Screen({ children, scroll = true, title, subtitle, right, onRefresh, refreshing = false }: { children: ReactNode; scroll?: boolean; title?: string; subtitle?: string; right?: ReactNode; onRefresh?: () => void; refreshing?: boolean }) {
   const ins = useSafeAreaInsets();
   const head = title ? (
     <View style={s.head}>
@@ -21,7 +21,7 @@ export function Screen({ children, scroll = true, title, subtitle, right }: { ch
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <LinearGradient colors={['#0B2A40', '#06131F', '#06131F']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
       {scroll ? (
-        <ScrollView contentContainerStyle={{ paddingTop: ins.top + 8, paddingBottom: ins.bottom + 110, paddingHorizontal: 18, gap: 14 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ paddingTop: ins.top + 8, paddingBottom: ins.bottom + 110, paddingHorizontal: 18, gap: 14 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.text} /> : undefined}>
           {head}{children}
         </ScrollView>
       ) : (

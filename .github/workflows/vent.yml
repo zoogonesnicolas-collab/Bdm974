@@ -3,7 +3,7 @@
 name: vent-littoral
 on:
   schedule:
-    - cron: "25 * * * *"
+    - cron: "7,27,47 * * * *"
   push:
     branches: [main]
     paths: ["web/**", "bathy/isobathes.geojson", "pipeline/**", ".github/workflows/vent.yml"]

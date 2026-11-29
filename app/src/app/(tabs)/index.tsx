@@ -35,19 +35,21 @@ export default function WindScreen() {
   const m = moon(Date.now());
 
   return (
-    <Screen>
-      <Pressable onPress={() => router.push('/spots')} accessibilityRole="button" accessibilityLabel="Changer de spot" style={s.spotHead}>
-        <View style={{ flex: 1 }}>
+    <Screen onRefresh={reload} refreshing={loading}>
+      <View style={s.spotHead}>
+      <Pressable onPress={() => router.push('/spots')} accessibilityRole="button" accessibilityLabel="Changer de spot" style={{ flex: 1 }}>
+        <View>
           <Txt style={s.kicker}>{spot.town} · {TYPE_LABEL[spot.type]}{spot.user ? ' · mon spot' : ''}</Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Txt style={s.spotName} numberOfLines={1}>{spot.name}</Txt>
             <View style={{ transform: [{ rotate: '90deg' }] }}><Icon name="chevron" size={20} color={C.sub} /></View>
           </View>
         </View>
+      </Pressable>
         <Pressable onPress={reload} hitSlop={12} accessibilityLabel="Actualiser" style={s.round}>
           {loading ? <ActivityIndicator color={C.text} /> : <Icon name="refresh" size={20} color={C.text} />}
         </Pressable>
-      </Pressable>
+      </View>
 
       <Segmented<Technique> value={technique} onChange={setTechnique} options={[{ value: 'surf', label: 'Surfcasting' }, { value: 'traine', label: 'Petite traîne du bord' }]} />
 
@@ -136,6 +138,11 @@ export default function WindScreen() {
         </Card>
       </View>
 
+      {fc ? (
+        <Txt style={{ color: C.sub, fontSize: 12 }}>
+          Actualisé à {hm(fc.fetchedAt)}{fc.generated ? ` · service vent ${ago(Date.parse(fc.generated))}` : ''}{fc.aromeRun ? ` · prévision AROME calculée le ${dayShort(Date.parse(fc.aromeRun + ':00:00Z'))} à ${hm(Date.parse(fc.aromeRun + ':00:00Z'))}` : ''}
+        </Txt>
+      ) : null}
       {fc?.warnings.map(w => <Txt key={w} style={{ color: C.ok, fontSize: 13 }}>⚠ {w}</Txt>)}
       <Pressable onPress={() => router.push('/methode')}><Txt style={{ color: C.faint, fontSize: 12, lineHeight: 18 }}>
         Vent : Météo-France AROME Outre-mer 2,5 km{fc?.aromeRun ? ` (run ${fc.aromeRun})` : ''}, recalé sur les stations côtières Météo-France ; au-delà de 48 h ECMWF IFS 9 km. Mer : Météo-France MFWAM. Courant : Météo-France SMOC (~8 km, indicatif, ne reproduit pas les courants de baïne au bord). Méthode et limites ›

@@ -39,6 +39,7 @@ export interface SpotForecast {
   station: (Station & { dist: number }) | null;
   correction: number | null;    // facteur appliqué à l'heure courante
   aromeRun: string | null;
+  generated: string | null;     // heure de calcul du fichier par le service
   fetchedAt: number;
   warnings: string[];
 }
@@ -148,7 +149,7 @@ export async function loadSpotForecast(spot: Spot, force = false): Promise<SpotF
     M.time.forEach((ts, i) => { const h = hours.get(ts * 1000); if (h) { h.hs = M.wave_height?.[i] ?? null; h.tp = M.wave_period?.[i] ?? null; h.cv = M.ocean_current_velocity?.[i] ?? null; h.cd = M.ocean_current_direction?.[i] ?? null; } });
   }
   const list = [...hours.values()].filter(h => h.t >= now - 2 * 3600000).sort((a, b) => a.t - b.t);
-  const out: SpotForecast = { spotKey: spot.key, hours: list, station, correction, aromeRun: wfile?.run ?? null, fetchedAt: now, warnings };
+  const out: SpotForecast = { spotKey: spot.key, hours: list, station, correction, aromeRun: wfile?.run ?? null, generated: wfile?.generated ?? null, fetchedAt: now, warnings };
   if (list.length) AsyncStorage.setItem('fc:' + spot.key, JSON.stringify(out)).catch(() => {});
   else {
     const s = await AsyncStorage.getItem('fc:' + spot.key).catch(() => null);

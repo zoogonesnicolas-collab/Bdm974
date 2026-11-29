@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { loadSpotForecast, type SpotForecast } from './forecast';
 import { assess, rain24At, type Technique } from './conditions';
 import { moon } from './sun';
@@ -15,12 +16,16 @@ export function useForecast(spot: Spot) {
     try { const f = await loadSpotForecast(spot, force); cache.set(spot.key, f); setFc(f); }
     finally { setLoading(false); }
   }, [spot]);
+  const last = useRef(0);
   useEffect(() => {
     setFc(cache.get(spot.key) ?? null);
     const c = cache.get(spot.key);
-    if (!c || Date.now() - c.fetchedAt > 15 * 60 * 1000) load();
-    const id = setInterval(() => load(), 20 * 60 * 1000);
-    return () => clearInterval(id);
+    const stale = () => { const x = cache.get(spot.key); return !x || Date.now() - x.fetchedAt > 10 * 60 * 1000; };
+    if (stale()) load(true);
+    // Rafraîchit à chaque retour dans l'appli (écran rallumé, appli rouverte) et toutes les 10 min
+    const sub = AppState.addEventListener('change', st => { if (st === 'active' && stale() && Date.now() - last.current > 30000) { last.current = Date.now(); load(true); } });
+    const id = setInterval(() => load(true), 10 * 60 * 1000);
+    return () => { clearInterval(id); sub.remove(); void c; };
   }, [spot.key, load]);
   return { fc, loading, reload: () => load(true) };
 }

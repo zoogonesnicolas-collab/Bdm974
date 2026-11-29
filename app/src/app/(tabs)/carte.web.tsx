@@ -47,7 +47,12 @@ export default function MapWeb() {
   useEffect(() => {
     if (!document.getElementById('bdm-map-css')) { const st = document.createElement('style'); st.id = 'bdm-map-css'; st.textContent = '.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:190px}.maplibregl-ctrl-top-right{top:max(env(safe-area-inset-top),0px)}'; document.head.appendChild(st); }
     loadWindFile().then(setW).catch(() => {});
+    const refresh = () => loadWindFile(true).then(setW).catch(() => {});
+    const onVis = () => { if (document.visibilityState === 'visible') refresh(); };
+    document.addEventListener('visibilitychange', onVis);
+    const timer = setInterval(refresh, 10 * 60 * 1000);
     if (isConfigured(CONFIG.isobathsUrl)) fetch(CONFIG.isobathsUrl, { method: 'HEAD' }).then(r => { isoRef.current = r.ok; setIso(r.ok); if (r.ok) fetch(CONFIG.isobathsUrl).then(x => x.json()).then(j => setIsoData(j.features ?? [])).catch(() => {}); }).catch(() => setIso(false));
+    return () => { document.removeEventListener('visibilitychange', onVis); clearInterval(timer); };
   }, []);
   useEffect(() => { const m = map.current; if (iso && m) { try { addOverlays(m); } catch { m.once('idle', () => addOverlays(m)); } } }, [iso]);
 
