@@ -1,0 +1,62 @@
+# Reprise de l'assemblage des isobathes à partir des blocs déjà calculés par un run précédent.
+name: isobathes-assemblage
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: "Identifiant du run « isobathes » à reprendre", required: true }
+  push:
+    paths: [".github/workflows/bathy-assemblage.yml"]
+permissions:
+  contents: write
+  actions: read
+env:
+  B: https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup
+  RUN_ID: ${{ inputs.run_id || '46227723288' }}
+jobs:
+  assemblage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy matplotlib pyproj shapely
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+          pattern: iso_*
+          merge-multiple: true
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Blocs manquants
+        run: |
+          curl -sS --retry 3 "$B/LITTO3D_REUNION_2016_PACK_DL" | python3 -c "import sys,json; print('\n'.join(sorted(p['prepackageName'] for p in json.load(sys.stdin)['prepackageResources'])))" > blocs.txt
+          while read b; do
+            [ -f "parts/iso_$b.geojson" ] && continue
+            echo "Bloc manquant : $b"
+            curl -sS -L --retry 5 --retry-all-errors -m 2400 "$B/LITTO3D_REUNION_2016_PACK_DL/prepackage/$b/file/$b.7z" -o b.7z
+            rm -rf data; 7z x -y -bd -odata b.7z "*/MNT1m/*.asc" -r > /dev/null; rm b.7z
+            python bathy/build_isobaths.py --litto3d data --step 2 --tolerance 2 --min-length 30 -o "parts/iso_$b.geojson"
+          done < blocs.txt
+          ls parts | wc -l
+      - name: HOMONIM
+        run: |
+          curl -sS -L --retry 3 "$B/MNT_REU100m_HOMONIM_PACK_DL/prepackage/MNT_FACADE_REUNION_HOMONIM_NM/file/MNT_FACADE_REUNION_HOMONIM_NM.7z" -o h.7z
+          7z x -y -bd -oh h.7z "*.asc" -r > /dev/null
+          python bathy/build_isobaths.py --homonim "$(find h -name '*.asc' | head -1)" -o parts/zz_homonim.geojson
+      - name: Fusion, enregistrement et publication
+        run: |
+          python3 - <<'PY'
+          import json, glob, os
+          feats = []
+          for f in sorted(glob.glob('parts/*.geojson')):
+              feats += json.load(open(f))['features']
+          fc = {"type": "FeatureCollection", "attribution": "© Shom — Litto3D® Réunion 2016 (Shom/IGN) et MNT HOMONIM. Ne pas utiliser pour la navigation.", "features": feats}
+          json.dump(fc, open('bathy/isobathes.geojson', 'w'), separators=(',', ':'))
+          print(len(feats), 'lignes', round(os.path.getsize('bathy/isobathes.geojson') / 1e6, 1), 'Mo')
+          PY
+          git config user.name "bdm974-bot"; git config user.email "actions@users.noreply.github.com"
+          git add bathy/isobathes.geojson
+          git commit -m "Isobathes Shom $(date -u +%Y-%m-%d)" || true
+          for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done
+          git fetch --depth 1 origin gh-pages
+          git worktree add site origin/gh-pages
+          cp bathy/isobathes.geojson site/
+          cd site && git add -A && git commit -m "Isobathes" && git push origin HEAD:gh-pages || true
