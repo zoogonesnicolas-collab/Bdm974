@@ -6,9 +6,6 @@ jobs:
     steps:
       - run: |
           B=https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup
-          curl -sS "$B?request=GetCapabilities" -o caps.xml; wc -c caps.xml
-          grep -o -i '[^<>"]*\(LITTO3D_REUNION\|REU100m\|HOMONIM\)[^<>"]*' caps.xml | sort -u | head -40
-          for g in LITTO3D_REUNION_2016_PACK_DL; do
-            for u in "$B/$g" "$B/$g/prepackage" "$B/$g/prepackage?request=GetCapabilities" "$B/$g?request=GetCapabilities"; do
-              echo "== $u"; curl -sS -L -m 60 "$u" | head -c 2500; echo; done; done
-          grep -o -i 'https\?://[^<>" ]*REU[^<>" ]*' caps.xml | sort -u | head -20
+          for g in LITTO3D_REUNION_2016_PACK_DL/prepackage/0360_7650 MNT_REU100m_HOMONIM_4326_PACK MNT_REU100m_HOMONIM_PACK_DL; do
+            for s in "" "/file" "?request=GetCapabilities"; do
+              u="$B/$g$s"; echo "== $u"; curl -sS -L -m 90 -D h.txt "$u" -o b.bin || true; grep -i -E "^HTTP|content-type|content-disposition|content-length" h.txt; head -c 1200 b.bin | strings | head -c 1200; echo; done; done
