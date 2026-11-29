@@ -31,8 +31,8 @@ jobs:
           while read b; do
             [ -f "parts/iso_$b.geojson" ] && continue
             echo "Bloc manquant : $b"
-            curl -sS -L --retry 5 --retry-all-errors -m 2400 "$B/LITTO3D_REUNION_2016_PACK_DL/prepackage/$b/file/$b.7z" -o b.7z
-            rm -rf data; 7z x -y -bd -odata b.7z "*/MNT1m/*.asc" -r > /dev/null; rm b.7z
+            if ! curl -sS -L --retry 2 -m 600 "$B/LITTO3D_REUNION_2016_PACK_DL/prepackage/$b/file/$b.7z" -o b.7z; then echo "  $b ignoré (téléchargement trop lent)"; rm -f b.7z; continue; fi
+            rm -rf data; 7z x -y -bd -odata b.7z "*/MNT1m/*.asc" -r > /dev/null || { echo "  $b illisible"; rm -f b.7z; continue; }; rm b.7z
             python bathy/build_isobaths.py --litto3d data --step 2 --tolerance 2 --min-length 30 -o "parts/iso_$b.geojson"
           done < blocs.txt
           ls parts | wc -l
