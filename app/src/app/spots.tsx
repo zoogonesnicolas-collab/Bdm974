@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import Icon from '@/components/Icon';
 import { Card, Field, Screen, SectionTitle, Txt } from '@/components/ui';
-import { cellIndex, loadWindFile, seaPoint, type WindFile } from '@/lib/forecast';
+import { loadWindFile, windNow, type WindFile } from '@/lib/forecast';
 import { useStore } from '@/lib/store';
 import { C, F, windColor } from '@/lib/theme';
 import { TYPE_LABEL, type Spot } from '@/lib/spots';
@@ -15,12 +15,7 @@ export default function SpotsModal() {
   const [w, setW] = useState<WindFile | null>(null);
   useEffect(() => { loadWindFile().then(setW).catch(() => {}); }, []);
 
-  const now = (s: Spot) => {
-    if (!w) return null;
-    const p = seaPoint(s); const i = cellIndex(w, p.lat, p.lon); if (i < 0) return null;
-    const h = w.times.findIndex(t => t * 1000 > Date.now() - 1800000); if (h < 0) return null;
-    return { ws: w.ws[i]?.[h] ?? null, wd: w.wd[i]?.[h] ?? null };
-  };
+  const now = (s: Spot) => windNow(w, s);
   const list = useMemo(() => spots.filter(s => (s.name + ' ' + s.town).toLowerCase().includes(q.toLowerCase())), [spots, q]);
   const mine = list.filter(s => s.user), ref = list.filter(s => !s.user);
 
@@ -52,7 +47,7 @@ export default function SpotsModal() {
       {mine.length ? <><SectionTitle>Mes spots</SectionTitle>{mine.map(s => <Row key={s.key} s={s} />)}</> : null}
       <SectionTitle>Spots de référence</SectionTitle>
       {ref.map(s => <Row key={s.key} s={s} />)}
-      <Txt style={{ color: C.faint, fontSize: 12 }}>Vent actuel AROME au bord de l'eau, avant recalage. Positions des spots de référence approximatives.</Txt>
+      <Txt style={{ color: C.faint, fontSize: 12 }}>Vent actuel au bord de l'eau, identique à l'écran Vent (AROME recalé sur la station proche). Positions des spots de référence approximatives.</Txt>
     </Screen>
   );
 }

@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/components/Icon';
 import { Segmented, Txt } from '@/components/ui';
 import { CONFIG, isConfigured } from '@/lib/config';
-import { cellIndex, loadWindFile, seaPoint, type WindFile } from '@/lib/forecast';
+import { loadWindFile, windNow, type WindFile } from '@/lib/forecast';
 import { offset } from '@/lib/geo';
 import { profileAlong, type Crossing } from '@/lib/profile';
 import { useStore } from '@/lib/store';
@@ -99,10 +99,9 @@ export default function MapWeb() {
   useEffect(() => {
     const m = map.current; if (!m) return;
     markers.current.forEach(x => x.remove()); markers.current = [];
-    const h = w ? w.times.findIndex(t => t * 1000 > Date.now() - 1800000) : -1;
     for (const s of spots) {
       let ws: number | null = null, wd: number | null = null;
-      if (w && h >= 0) { const p = seaPoint(s); const i = cellIndex(w, p.lat, p.lon); if (i >= 0) { ws = w.ws[i]?.[h] ?? null; wd = w.wd[i]?.[h] ?? null; } }
+      const n = windNow(w, s); if (n) { ws = n.ws; wd = n.wd; }
       const el = document.createElement('button');
       const sel = s.key === spot.key;
       el.setAttribute('aria-label', s.name);

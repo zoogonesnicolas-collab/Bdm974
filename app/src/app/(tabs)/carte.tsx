@@ -9,7 +9,7 @@ import Svg, { Path } from 'react-native-svg';
 import Icon from '@/components/Icon';
 import { Segmented, Txt } from '@/components/ui';
 import { CONFIG, isConfigured } from '@/lib/config';
-import { cellIndex, loadWindFile, seaPoint, type WindFile } from '@/lib/forecast';
+import { loadWindFile, windNow, type WindFile } from '@/lib/forecast';
 import { offset } from '@/lib/geo';
 import { useStore } from '@/lib/store';
 import { C, F, windColor } from '@/lib/theme';
@@ -39,12 +39,7 @@ export default function MapScreen() {
   useEffect(() => { cam.current?.flyTo({ center: [spot.lon, spot.lat], zoom: 15.5, duration: 900 }); }, [spot.key]);
 
   const rings = useMemo(() => ({ type: 'FeatureCollection' as const, features: [100, 200, 300].map(r => ring(spot.lat, spot.lon, r)) }), [spot.key]);
-  const hNow = w ? w.times.findIndex(t => t * 1000 > Date.now() - 1800000) : -1;
-  const windAt = (s: typeof spot) => {
-    if (!w || hNow < 0) return null;
-    const p = seaPoint(s); const i = cellIndex(w, p.lat, p.lon);
-    return i < 0 ? null : { ws: w.ws[i]?.[hNow] ?? null, wd: w.wd[i]?.[hNow] ?? null };
-  };
+  const windAt = (s: typeof spot) => windNow(w, s);
 
   const locate = async () => {
     const perm = await Location.requestForegroundPermissionsAsync();

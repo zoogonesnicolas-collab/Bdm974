@@ -157,3 +157,15 @@ export async function loadSpotForecast(spot: Spot, force = false): Promise<SpotF
   }
   return out;
 }
+
+/** Vent « maintenant » sur un spot, calculé exactement comme l'écran Vent (même heure, même recalage station).
+    À utiliser partout (carte, liste des spots) pour que tous les écrans affichent la même valeur. */
+export function windNow(w: WindFile | null, s: Spot): { ws: number | null; wg: number | null; wd: number | null; corrected: boolean } | null {
+  if (!w) return null;
+  const p = seaPoint(s); const i = cellIndex(w, p.lat, p.lon); if (i < 0) return null;
+  const h = w.times.findIndex(t => t * 1000 > Date.now() - 30 * 60 * 1000); if (h < 0) return null;
+  const st = nearestStation(w, s);
+  const f = correctionAt(st?.ratio ?? null, (w.times[h] * 1000 - Date.now()) / 3600000);
+  const ws = w.ws[i]?.[h] ?? null, wg = w.wg[i]?.[h] ?? null;
+  return { ws: ws == null ? null : Math.round(ws * f), wg: wg == null ? null : Math.round(wg * f), wd: w.wd[i]?.[h] ?? null, corrected: f !== 1 };
+}
