@@ -49,7 +49,7 @@ export default function MapWeb() {
     loadWindFile().then(setW).catch(() => {});
     if (isConfigured(CONFIG.isobathsUrl)) fetch(CONFIG.isobathsUrl, { method: 'HEAD' }).then(r => { isoRef.current = r.ok; setIso(r.ok); if (r.ok) fetch(CONFIG.isobathsUrl).then(x => x.json()).then(j => setIsoData(j.features ?? [])).catch(() => {}); }).catch(() => setIso(false));
   }, []);
-  useEffect(() => { const m = map.current; if (iso && m && m.isStyleLoaded()) addOverlays(m); }, [iso]);
+  useEffect(() => { const m = map.current; if (iso && m) { try { addOverlays(m); } catch { m.once('idle', () => addOverlays(m)); } } }, [iso]);
 
   const addOverlays = (m: MLMap) => {
     if (isoRef.current && !m.getSource('iso')) {
@@ -71,6 +71,7 @@ export default function MapWeb() {
     m.addControl(new maplibregl.NavigationControl({ showZoom: false }), 'top-right');
     m.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'top-right');
     m.on('style.load', () => addOverlays(m));
+    m.on('idle', () => addOverlays(m));   // rattrape les données arrivées après le chargement du style
     let pressTimer: ReturnType<typeof setTimeout> | null = null;
     const open = (lng: number, lat: number) => router.push({ pathname: '/nouveau-spot', params: { lat: String(lat), lon: String(lng) } });
     m.on('contextmenu', e => open(e.lngLat.lng, e.lngLat.lat));
