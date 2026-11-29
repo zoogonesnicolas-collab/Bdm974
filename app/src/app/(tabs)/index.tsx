@@ -13,6 +13,10 @@ import { moon, sunTimes } from '@/lib/sun';
 import { C, F, verdictColor, verdictLabel, windColor } from '@/lib/theme';
 import { nowIndex, useForecast } from '@/lib/useForecast';
 import { TYPE_LABEL } from '@/lib/spots';
+import Svg, { Path } from 'react-native-svg';
+import { angleDiff } from '@/lib/geo';
+
+const currentRelation = (toward: number, sea: number) => { const d = angleDiff(toward, sea); return d <= 45 ? 'porte au large' : d >= 135 ? 'porte vers le bord' : 'longe la côte'; };
 
 export default function WindScreen() {
   const { spot, technique, setTechnique } = useStore();
@@ -118,15 +122,23 @@ export default function WindScreen() {
         </Card>
       )) : <Card><Txt style={{ color: C.sub }}>{fc ? 'Aucune fenêtre réunissant vent faible et bon moment sur 7 jours. Regardez les heures « correctes » ou un autre spot.' : '…'}</Txt></Card>}
 
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Card style={{ flex: 1 }}><Txt style={s.label}>Soleil</Txt><Txt style={s.small}>↑ {hm(sun.rise)}  ↓ {hm(sun.set)}</Txt></Card>
-        <Card style={{ flex: 1 }}><Txt style={s.label}>Lune</Txt><Txt style={s.small} numberOfLines={2}>{m.name.replace('Gibbeuse croissante', 'Croissante').replace('Gibbeuse décroissante', 'Décroissante')} · {Math.round(m.illum * 100)} %</Txt></Card>
-        <Card style={{ flex: 1 }}><Txt style={s.label}>Mer au large</Txt><Txt style={s.small}>{h?.hs != null ? `${h.hs.toFixed(1)} m · ${h.tp != null ? Math.round(h.tp) + ' s' : ''}` : '—'}</Txt></Card>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        <Card style={s.mini}><Txt style={s.label}>Soleil</Txt><Txt style={s.small}>↑ {hm(sun.rise)}  ↓ {hm(sun.set)}</Txt></Card>
+        <Card style={s.mini}><Txt style={s.label}>Lune</Txt><Txt style={s.small} numberOfLines={2}>{m.name.replace('Gibbeuse croissante', 'Croissante').replace('Gibbeuse décroissante', 'Décroissante')} · {Math.round(m.illum * 100)} %</Txt></Card>
+        <Card style={s.mini}><Txt style={s.label}>Mer au large</Txt><Txt style={s.small}>{h?.hs != null ? `${h.hs.toFixed(1)} m · ${h.tp != null ? Math.round(h.tp) + ' s' : ''}` : '—'}</Txt></Card>
+        <Card style={s.mini}><Txt style={s.label}>Courant au large</Txt>
+          {h?.cv != null ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+              <Svg width={16} height={16} viewBox="0 0 24 24" style={{ transform: [{ rotate: `${h.cd ?? 0}deg` }] }}><Path d="M12 3l6 10h-4v8h-4v-8H6z" fill={C.sea} /></Svg>
+              <Txt style={s.small}>{(h.cv / 1.852).toFixed(1).replace('.', ',')} nd · vers {compass(h.cd)}{h.cd != null ? ` · ${currentRelation(h.cd, spot.sea)}` : ''}</Txt>
+            </View>
+          ) : <Txt style={s.small}>—</Txt>}
+        </Card>
       </View>
 
       {fc?.warnings.map(w => <Txt key={w} style={{ color: C.ok, fontSize: 13 }}>⚠ {w}</Txt>)}
       <Pressable onPress={() => router.push('/methode')}><Txt style={{ color: C.faint, fontSize: 12, lineHeight: 18 }}>
-        Vent : Météo-France AROME Outre-mer 2,5 km{fc?.aromeRun ? ` (run ${fc.aromeRun})` : ''}, recalé sur les stations côtières Météo-France ; au-delà de 48 h ECMWF IFS 9 km. Mer : Météo-France MFWAM. Méthode et limites ›
+        Vent : Météo-France AROME Outre-mer 2,5 km{fc?.aromeRun ? ` (run ${fc.aromeRun})` : ''}, recalé sur les stations côtières Météo-France ; au-delà de 48 h ECMWF IFS 9 km. Mer : Météo-France MFWAM. Courant : Météo-France SMOC (~8 km, indicatif, ne reproduit pas les courants de baïne au bord). Méthode et limites ›
       </Txt></Pressable>
     </Screen>
   );
@@ -150,7 +162,8 @@ const s = StyleSheet.create({
   label: { color: C.sub, fontSize: 12, fontFamily: F.med },
   val: { fontFamily: F.bold, fontSize: 24 },
   unit: { fontSize: 13, color: C.sub, fontFamily: F.med },
-  small: { fontFamily: F.semi, fontSize: 14, marginTop: 2 },
+  small: { fontFamily: F.semi, fontSize: 14, marginTop: 2, flexShrink: 1 },
+  mini: { flexBasis: '47%', flexGrow: 1 },
   live: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   winDay: { backgroundColor: C.good, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, minWidth: 64, alignItems: 'center' },
 });

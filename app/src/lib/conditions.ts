@@ -71,6 +71,12 @@ export function assess(h: Hour, spot: Spot, tech: Technique, rain24: number | nu
       else if (h.hs > 1.8) minus.push('Mer agitée sur les postes');
     }
   }
+  // 4) Courant au large (modèle Météo-France SMOC ~8 km, indicatif)
+  if (h.cv != null) {
+    const kn = h.cv / 1.852;
+    if (kn >= 1.2) minus.push(tech === 'surf' ? `Courant fort ${kn.toFixed(1)} nœud : la ligne est entraînée` : `Courant fort ${kn.toFixed(1)} nœud`);
+    else if (kn >= 0.6 && tech === 'surf') minus.push(`Courant ${kn.toFixed(1)} nœud : plomb grappin conseillé`);
+  }
   if (rain24 != null && rain24 > 20 && spot.type === 'embouchure') plus.push('Eaux de crue à l\'embouchure');
   if (h.rain != null && h.rain > 4) minus.push('Forte pluie');
 

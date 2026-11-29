@@ -11,6 +11,7 @@ const BLOCKS: [string, string][] = [
   ['Pourquoi pas d\'« indice de pêche »', 'Les indices solunaires, présents dans la plupart des applis, n\'ont pas montré de lien avec les prises lorsqu\'ils ont été testés scientifiquement. L\'appli affiche donc des critères vérifiables (vent, lumière, eau) et un verdict par heure, avec ses raisons.'],
   ['Ce qui marche, mesuré', 'L\'onglet Sorties calcule vos prises par heure selon le vent, l\'orientation, le moment et la mer, bredouilles comprises. Avec les membres, les tendances collectives remplaceront peu à peu les règles par des résultats réels de la côte réunionnaise.'],
   ['Bathymétrie', 'Isobathes tous les 5 m. 5 et 10 m : Litto3D® Réunion (Shom/IGN, maille 1 m). De 15 à 50 m : MNT HOMONIM (Shom, maille ~100 m, donc nettement moins précis près du bord). Ne pas utiliser pour la navigation.'],
+  ['Courant', 'Courant au large du modèle Météo-France SMOC (maille ~8 km, marée comprise), via Open-Meteo. Il indique la dérive générale : la flèche montre où il porte, et s\'il longe la côte ou porte au large. Il ne reproduit pas les courants de baïne ni les retours de vague au bord. Au-delà d\'environ 0,6 nœud, la ligne de surfcasting dérive : plomb grappin conseillé.'],
   ['Limites', 'Le vent réel varie avec les ravines et les caps à une échelle plus fine que 2,5 km. L\'état de mer vient d\'un modèle au large (MFWAM 8 km) et ne reproduit pas le déferlement au bord : il sert d\'alerte de sécurité.'],
 ];
 

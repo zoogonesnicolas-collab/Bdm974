@@ -28,6 +28,7 @@ export interface Hour {
   ws: number | null; wg: number | null; wd: number | null;
   rain: number | null;
   hs: number | null; tp: number | null;   // état de mer (secondaire, sécurité)
+  cv: number | null; cd: number | null;   // courant au large : vitesse km/h, direction vers laquelle il porte
   src: 'AROME' | 'ECMWF';
   corrected: boolean;
 }
@@ -120,7 +121,7 @@ export async function loadSpotForecast(spot: Spot, force = false): Promise<SpotF
         hours.set(t, {
           t, ws: ws == null ? null : Math.round(ws * f), wg: wg == null ? null : Math.round(wg * f),
           wd: wfile.wd[idx]?.[h] ?? null, rain: wfile.rr?.[idx]?.[h] ?? null,
-          hs: null, tp: null, src: 'AROME', corrected: f !== 1,
+          hs: null, tp: null, cv: null, cd: null, src: 'AROME', corrected: f !== 1,
         });
       });
       correction = ratio == null ? null : correctionAt(ratio, 0);
@@ -132,19 +133,19 @@ export async function loadSpotForecast(spot: Spot, force = false): Promise<SpotF
   const common = `&timezone=UTC&timeformat=unixtime&forecast_days=7&wind_speed_unit=kmh`;
   const [wx, sea] = await Promise.allSettled([
     fetchJSON<OM>(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(4)}&longitude=${p.lon.toFixed(4)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation&models=ecmwf_ifs${common}`),
-    fetchJSON<OM>(`https://marine-api.open-meteo.com/v1/marine?latitude=${offset(spot.lat, spot.lon, spot.sea, 2500).lat.toFixed(4)}&longitude=${offset(spot.lat, spot.lon, spot.sea, 2500).lon.toFixed(4)}&hourly=wave_height,wave_period&cell_selection=sea${common}`),
+    fetchJSON<OM>(`https://marine-api.open-meteo.com/v1/marine?latitude=${offset(spot.lat, spot.lon, spot.sea, 2500).lat.toFixed(4)}&longitude=${offset(spot.lat, spot.lon, spot.sea, 2500).lon.toFixed(4)}&hourly=wave_height,wave_period,ocean_current_velocity,ocean_current_direction&cell_selection=sea${common}`),
   ]);
   if (wx.status === 'fulfilled') {
     const H = wx.value.hourly;
     H.time.forEach((ts, i) => {
       const t = ts * 1000;
       if (hours.has(t)) { const h = hours.get(t)!; if (h.rain == null) h.rain = H.precipitation?.[i] ?? null; return; }
-      hours.set(t, { t, ws: H.wind_speed_10m?.[i] != null ? Math.round(H.wind_speed_10m[i]!) : null, wg: H.wind_gusts_10m?.[i] != null ? Math.round(H.wind_gusts_10m[i]!) : null, wd: H.wind_direction_10m?.[i] ?? null, rain: H.precipitation?.[i] ?? null, hs: null, tp: null, src: 'ECMWF', corrected: false });
+      hours.set(t, { t, ws: H.wind_speed_10m?.[i] != null ? Math.round(H.wind_speed_10m[i]!) : null, wg: H.wind_gusts_10m?.[i] != null ? Math.round(H.wind_gusts_10m[i]!) : null, wd: H.wind_direction_10m?.[i] ?? null, rain: H.precipitation?.[i] ?? null, hs: null, tp: null, cv: null, cd: null, src: 'ECMWF', corrected: false });
     });
   } else if (!wfile) warnings.push('Aucune source de vent joignable');
   if (sea.status === 'fulfilled') {
     const M = sea.value.hourly;
-    M.time.forEach((ts, i) => { const h = hours.get(ts * 1000); if (h) { h.hs = M.wave_height?.[i] ?? null; h.tp = M.wave_period?.[i] ?? null; } });
+    M.time.forEach((ts, i) => { const h = hours.get(ts * 1000); if (h) { h.hs = M.wave_height?.[i] ?? null; h.tp = M.wave_period?.[i] ?? null; h.cv = M.ocean_current_velocity?.[i] ?? null; h.cd = M.ocean_current_direction?.[i] ?? null; } });
   }
   const list = [...hours.values()].filter(h => h.t >= now - 2 * 3600000).sort((a, b) => a.t - b.t);
   const out: SpotForecast = { spotKey: spot.key, hours: list, station, correction, aromeRun: wfile?.run ?? null, fetchedAt: now, warnings };
