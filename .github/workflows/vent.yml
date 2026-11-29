@@ -1,20 +1,22 @@
-# Rafraîchit le vent littoral toutes les heures et publie public/forecast.json sur GitHub Pages.
+# Toutes les heures : calcule le vent littoral (AROME Outre-mer + stations Météo-France)
+# et publie l'appli web + forecast.json sur la branche gh-pages (GitHub Pages).
 name: vent-littoral
 on:
   schedule:
     - cron: "25 * * * *"
+  push:
+    branches: [main]
+    paths: ["web/**", "bathy/isobathes.geojson", "pipeline/**", ".github/workflows/vent.yml"]
   workflow_dispatch: {}
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 concurrency:
-  group: pages
+  group: vent
   cancel-in-progress: false
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,22 +29,19 @@ jobs:
         continue-on-error: true
         env:
           MF_API_KEY: ${{ secrets.MF_API_KEY }}
-          PAGES_URL: ${{ vars.PAGES_URL || 'https://zoogonesnicolas-collab.github.io/Bdm974/forecast.json' }}
+          PAGES_URL: https://zoogonesnicolas-collab.github.io/Bdm974/forecast.json
         run: python pipeline/build_wind.py
-      - name: Application web + isobathes
+      - name: Publication sur gh-pages
         run: |
-          mkdir -p public
-          cp -r web/. public/
-          if [ -f bathy/isobathes.geojson ]; then cp bathy/isobathes.geojson public/; fi
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          git fetch --depth 1 origin gh-pages
+          git worktree add site origin/gh-pages
+          find site -mindepth 1 -maxdepth 1 ! -name .git ! -name forecast.json -exec rm -rf {} +
+          cp -r web/. site/
+          [ -f public/forecast.json ] && cp public/forecast.json site/ || true
+          [ -f bathy/isobathes.geojson ] && cp bathy/isobathes.geojson site/ || true
+          cd site
+          git config user.name "bdm974-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "Mise à jour $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          git push origin HEAD:gh-pages
