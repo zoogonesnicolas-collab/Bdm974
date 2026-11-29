@@ -1,0 +1,78 @@
+# Génère les isobathes (lignes de profondeur) à partir des données ouvertes du Shom :
+# Litto3D® Réunion 2016 (MNT 1 m, petits fonds) + MNT de façade HOMONIM (~100 m, au-delà).
+# Lancement manuel : Actions › isobathes › Run workflow. Résultat : bathy/isobathes.geojson.
+name: isobathes
+on:
+  workflow_dispatch: {}
+  push:
+    paths: [".github/workflows/bathy.yml", "bathy/build_isobaths.py"]
+permissions:
+  contents: write
+env:
+  B: https://services.data.shom.fr/INSPIRE/telechargement/prepackageGroup
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    outputs:
+      blocs: ${{ steps.l.outputs.blocs }}
+    steps:
+      - id: l
+        run: |
+          curl -sS --retry 3 "$B/LITTO3D_REUNION_2016_PACK_DL" | python3 -c "import sys,json; print('blocs='+json.dumps(sorted(p['prepackageName'] for p in json.load(sys.stdin)['prepackageResources'])))" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+  litto3d:
+    needs: liste
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        bloc: ${{ fromJson(needs.liste.outputs.blocs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy matplotlib pyproj shapely
+      - name: Téléchargement et contours du bloc ${{ matrix.bloc }}
+        run: |
+          curl -sS -L --retry 3 -m 1800 "$B/LITTO3D_REUNION_2016_PACK_DL/prepackage/${{ matrix.bloc }}/file/${{ matrix.bloc }}.7z" -o b.7z
+          7z x -y -bd -odata b.7z "*/MNT1m/*.asc" -r > /dev/null
+          rm b.7z
+          python bathy/build_isobaths.py --litto3d data --step 2 --tolerance 2 --min-length 30 -o "iso_${{ matrix.bloc }}.geojson"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iso_${{ matrix.bloc }}
+          path: iso_${{ matrix.bloc }}.geojson
+          retention-days: 3
+  assemblage:
+    needs: litto3d
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy matplotlib pyproj shapely
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+          pattern: iso_*
+          merge-multiple: true
+      - name: HOMONIM (fonds de 15 à 100 m)
+        run: |
+          curl -sS -L --retry 3 "$B/MNT_REU100m_HOMONIM_PACK_DL/prepackage/MNT_FACADE_REUNION_HOMONIM_NM/file/MNT_FACADE_REUNION_HOMONIM_NM.7z" -o h.7z
+          7z x -y -bd -oh h.7z "*.asc" -r > /dev/null
+          python bathy/build_isobaths.py --homonim "$(find h -name '*.asc' | head -1)" -o parts/zz_homonim.geojson
+      - name: Fusion
+        run: |
+          python3 - <<'PY'
+          import json, glob
+          feats = []
+          for f in sorted(glob.glob('parts/*.geojson')):
+              feats += json.load(open(f))['features']
+          fc = {"type": "FeatureCollection", "attribution": "© Shom — Litto3D® Réunion 2016 (Shom/IGN) et MNT HOMONIM. Ne pas utiliser pour la navigation.", "features": feats}
+          json.dump(fc, open('bathy/isobathes.geojson', 'w'), separators=(',', ':'))
+          import os; print(len(feats), 'lignes', round(os.path.getsize('bathy/isobathes.geojson') / 1e6, 1), 'Mo')
+          PY
+      - name: Enregistrement
+        run: |
+          git config user.name "bdm974-bot"; git config user.email "actions@users.noreply.github.com"
+          git add bathy/isobathes.geojson
+          git commit -m "Isobathes Shom $(date -u +%Y-%m-%d)" || exit 0
+          git push
