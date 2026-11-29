@@ -10,6 +10,7 @@ import { Segmented, Txt } from '@/components/ui';
 import { CONFIG, isConfigured } from '@/lib/config';
 import { cellIndex, loadWindFile, seaPoint, type WindFile } from '@/lib/forecast';
 import { offset } from '@/lib/geo';
+import { profileAlong, type Crossing } from '@/lib/profile';
 import { useStore } from '@/lib/store';
 import { C, F, windColor } from '@/lib/theme';
 import type { Spot } from '@/lib/spots';
@@ -37,6 +38,8 @@ export default function MapWeb() {
   const [w, setW] = useState<WindFile | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [iso, setIso] = useState(false);
+  const [isoData, setIsoData] = useState<any[] | null>(null);
+  const [prof, setProf] = useState<Crossing[]>([]);
   const isoRef = useRef(false);
   const spotRef = useRef(spot);
   spotRef.current = spot;
@@ -44,7 +47,7 @@ export default function MapWeb() {
   useEffect(() => {
     if (!document.getElementById('bdm-map-css')) { const st = document.createElement('style'); st.id = 'bdm-map-css'; st.textContent = '.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:190px}.maplibregl-ctrl-top-right{top:max(env(safe-area-inset-top),0px)}'; document.head.appendChild(st); }
     loadWindFile().then(setW).catch(() => {});
-    if (isConfigured(CONFIG.isobathsUrl)) fetch(CONFIG.isobathsUrl, { method: 'HEAD' }).then(r => { isoRef.current = r.ok; setIso(r.ok); }).catch(() => setIso(false));
+    if (isConfigured(CONFIG.isobathsUrl)) fetch(CONFIG.isobathsUrl, { method: 'HEAD' }).then(r => { isoRef.current = r.ok; setIso(r.ok); if (r.ok) fetch(CONFIG.isobathsUrl).then(x => x.json()).then(j => setIsoData(j.features ?? [])).catch(() => {}); }).catch(() => setIso(false));
   }, []);
   useEffect(() => { const m = map.current; if (iso && m && m.isStyleLoaded()) addOverlays(m); }, [iso]);
 
@@ -84,6 +87,8 @@ export default function MapWeb() {
     const src = m.getSource('rings') as GeoJSONSource | undefined; src?.setData(ringsFor(spot));
   }, [spot.key]);
 
+  useEffect(() => { if (isoData) setProf(profileAlong(isoData, spot)); }, [isoData, spot.key]);
+
   // Étiquettes de vent sur chaque spot
   useEffect(() => {
     const m = map.current; if (!m) return;
@@ -113,7 +118,14 @@ export default function MapWeb() {
       </View>
       <View style={[st.legend, { bottom: ins.bottom + 92 }]}>
         {info ? <Txt style={{ fontFamily: F.semi }}>{info}</Txt> : iso
-          ? <Txt style={{ fontSize: 12, color: C.sub }}>Isobathes Shom (1 à 50 m) · touchez une ligne pour lire la profondeur</Txt>
+          ? (prof.length
+            ? <View style={{ gap: 6 }}>
+                <Txt style={{ fontFamily: F.semi, fontSize: 13 }}>Fond vers le large depuis {spot.name}</Txt>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {prof.slice(0, 6).map(p => <View key={p.depth} style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, backgroundColor: 'rgba(27,167,217,0.18)' }}><Txt style={{ fontSize: 13 }}><Txt style={{ fontFamily: F.bold, fontSize: 13 }}>{p.depth} m</Txt> à {p.dist} m</Txt></View>)}
+                </View>
+              </View>
+            : <Txt style={{ fontSize: 12, color: C.sub }}>Isobathes Shom · touchez une ligne pour lire la profondeur</Txt>)
           : <Txt style={{ fontSize: 13, color: C.sub }}>Isobathes : à générer depuis les fichiers Shom (voir guide).</Txt>}
         <Txt style={{ fontSize: 11, color: C.faint, marginTop: 4 }}>Appui long : enregistrer un spot · cercles 100/200/300 m · ne pas utiliser pour la navigation</Txt>
       </View>
