@@ -50,6 +50,7 @@ def available(run: str) -> bool:
     for grp in (GROUPS[0], GROUPS[-1]):
         try:
             r = S.get(URL.format(run=run, grp=grp), headers={"Range": "bytes=0-0"}, timeout=20)
+            log(f"  run {run} {grp} -> HTTP {r.status_code}")
             if r.status_code not in (200, 206):
                 return False
         except requests.RequestException:
@@ -230,6 +231,8 @@ def stations(key: str | None, wind: dict | None):
         except (requests.RequestException, ValueError):
             continue
         series = []
+        if isinstance(obs, list) and obs and not out:
+            log("  champs station :", sorted(obs[0].keys()))
         for o in obs if isinstance(obs, list) else []:
             t = o.get("validity_time") or o.get("reference_time")
             ff, dd = o.get("ff"), o.get("dd")
