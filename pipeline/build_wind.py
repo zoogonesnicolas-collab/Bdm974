@@ -194,11 +194,13 @@ def stations(key: str | None, wind: dict | None):
         return []
     h = {"apikey": key, "accept": "*/*"}
     text = None
-    for url in (OBS + "/liste-stations", OBS.replace("/v1", "") + "/liste-stations"):
+    global OBS
+    for url in (OBS + "/liste-stations", OBS.replace("/v1", "/v2") + "/liste-stations", OBS.replace("/v1", "") + "/liste-stations"):
         r = S.get(url, headers=h, timeout=60)
         log(f"liste-stations {url} -> HTTP {r.status_code}")
         if r.status_code == 200:
             text = r.content.decode("utf-8", "replace")
+            OBS = url.rsplit("/liste-stations", 1)[0]   # même version pour les mesures
             break
         log("  réponse :", r.text[:300].replace("\n", " "))
     if text is None:
