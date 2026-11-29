@@ -202,8 +202,8 @@ def stations(key: str | None, wind: dict | None):
             break
         log("  réponse :", r.text[:300].replace("\n", " "))
     if text is None:
-        log("Clé refusée ou API non souscrite : vérifier la souscription « Données Publiques Observation »")
-        return []
+        log("API ciblée refusée : essai de l'API « Package Observations »")
+        return stations_paquet(h, wind)
     sep = ";" if text.count(";") > text.count(",") else ","
     rows = list(csv.DictReader(io.StringIO(text), delimiter=sep))
     out = []
@@ -257,6 +257,68 @@ def stations(key: str | None, wind: dict | None):
                     "ratio": ratio})
         time.sleep(1.3)  # quota de l'API (50 requêtes / minute)
     log(f"{len(out)} stations côtières avec mesures")
+    return out
+
+
+def ratio_for(wind, la, lo, series):
+    """Écart mesure / AROME sur la dernière heure de mesures."""
+    if not wind or not series:
+        return None
+    g = wind["grid"]
+    i = round((la - g["lat0"]) / g["dlat"]); j = round((lo - g["lon0"]) / g["dlon"])
+    if not (0 <= i < g["nlat"] and 0 <= j < g["nlon"]):
+        return None
+    last = series[-1]
+    recent = [x for x in series if x[0] >= last[0] - 3600]
+    obs_mean = sum(x[1] for x in recent) / len(recent)
+    k = int(np.argmin([abs(t - last[0]) for t in wind["times"]]))
+    model = wind["ws"][i * g["nlon"] + j][k]
+    if model is None or model < 4 or abs(wind["times"][k] - last[0]) > 5400:
+        return None
+    return round(obs_mean / model, 3)
+
+
+def stations_paquet(h: dict, wind: dict | None):
+    """API « Package Observations » : toutes les stations du département 974 en un seul appel."""
+    base = "https://public-api.meteofrance.fr/public/DPPaquetObs/v1/paquet/infrahoraire-6m"
+    r = S.get(base, params={"id-departement": "974", "format": "json"}, headers=h, timeout=90)
+    log(f"paquet infrahoraire-6m -> HTTP {r.status_code}")
+    if r.status_code != 200:
+        log("  réponse :", r.text[:300].replace("\n", " "))
+        log("Clé refusée par les deux API : vérifier les souscriptions sur portail-api.meteofrance.fr")
+        return []
+    rows = r.json()
+    if isinstance(rows, dict):
+        rows = rows.get("features") or rows.get("data") or []
+    by: dict[str, dict] = {}
+    for o in rows:
+        o = o.get("properties", o) if isinstance(o, dict) else {}
+        sid = str(o.get("geo_id_insee") or o.get("id_station") or "")
+        try:
+            la, lo = float(o.get("lat")), float(o.get("lon"))
+        except (TypeError, ValueError):
+            continue
+        if not sid or not (LAT_MIN <= la <= LAT_MAX and LON_MIN <= lo <= LON_MAX):
+            continue
+        t, ff = o.get("validity_time") or o.get("reference_time"), o.get("ff")
+        if t is None or ff is None:
+            continue
+        fx = next((o[k] for k in ("fxi10", "fxi", "fxy", "fx") if o.get(k) is not None), None)
+        ts = int(datetime.fromisoformat(str(t).replace("Z", "+00:00")).timestamp())
+        d = by.setdefault(sid, {"lat": la, "lon": lo, "alt": o.get("alti") or o.get("alt"), "name": o.get("nom_usuel") or o.get("name") or sid, "s": []})
+        d["s"].append((ts, ff * 3.6, None if fx is None else fx * 3.6, o.get("dd")))
+    out = []
+    for sid, d in by.items():
+        alt = float(d["alt"]) if d["alt"] not in (None, "") else None
+        if alt is not None and alt > 80:
+            continue
+        d["s"].sort(); last = d["s"][-1]
+        out.append({"id": sid, "name": str(d["name"]).title(), "lat": d["lat"], "lon": d["lon"], "alt": alt,
+                    "last": {"t": last[0], "ff": round(last[1]), "fx": None if last[2] is None else round(last[2]), "dd": last[3]},
+                    "ratio": ratio_for(wind, d["lat"], d["lon"], d["s"])})
+    log(f"{len(out)} stations côtières (paquet)")
+    if rows:
+        log("  champs disponibles :", sorted((rows[0].get("properties", rows[0])).keys())[:40])
     return out
 
 
